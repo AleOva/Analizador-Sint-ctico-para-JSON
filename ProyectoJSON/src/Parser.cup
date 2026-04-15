@@ -1,0 +1,70 @@
+import java_cup.runtime.*;
+
+parser code {:
+    public Nodo root;
+    public void syntax_error(Symbol s) {
+        System.err.println("Error en Línea " + (s.left+1) + " Columna " + (s.right+1) + ". Texto: " + s.value);
+    }
+:};
+
+/* Terminales */
+terminal LBRACE, RBRACE, LBRACKET, RBRACKET, COMMA, COLON;
+terminal String STRING, NUMBER;
+terminal Boolean TRUE, FALSE;
+terminal Object NULL;
+
+/* No Terminales */
+non terminal Nodo json, value, object, array, members, elements, pair;
+
+start with json;
+
+json ::= value:v {: parser.root = v; RESULT = v; :};
+
+value ::= STRING:s   {: RESULT = new Nodo("VALOR", s); :}
+        | NUMBER:n   {: RESULT = new Nodo("VALOR", n); :}
+        | object:o   {: RESULT = o; :}
+        | array:a    {: RESULT = a; :}
+        | TRUE       {: RESULT = new Nodo("VALOR", "true"); :}
+        | FALSE      {: RESULT = new Nodo("VALOR", "false"); :}
+        | NULL       {: RESULT = new Nodo("VALOR", "null"); :}
+        ;
+
+object ::= LBRACE RBRACE {: RESULT = new Nodo("OBJETO", "{}"); :}
+         | LBRACE members:m RBRACE {: 
+            Nodo n = new Nodo("OBJETO");
+            n.addChild(m);
+            RESULT = n;
+         :};
+
+members ::= pair:p {: 
+            Nodo n = new Nodo("MIEMBROS");
+            n.addChild(p);
+            RESULT = n;
+         :}
+         | members:m COMMA pair:p {: 
+            m.addChild(p);
+            RESULT = m;
+         :};
+
+pair ::= STRING:s COLON value:v {: 
+            Nodo n = new Nodo("PAR", s);
+            n.addChild(v);
+            RESULT = n;
+         :};
+
+array ::= LBRACKET RBRACKET {: RESULT = new Nodo("ARRAY", "[]"); :}
+        | LBRACKET elements:e RBRACKET {: 
+            Nodo n = new Nodo("ARRAY");
+            n.addChild(e);
+            RESULT = n;
+         :};
+
+elements ::= value:v {: 
+            Nodo n = new Nodo("ELEMENTOS");
+            n.addChild(v);
+            RESULT = n;
+         :}
+         | elements:e COMMA value:v {: 
+            e.addChild(v);
+            RESULT = e;
+         :};
